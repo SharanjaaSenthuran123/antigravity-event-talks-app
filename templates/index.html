@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Explore, filter, and share Google Cloud BigQuery release notes instantly. Get real-time updates and share directly to Twitter.">
+    <title>GCP BigQuery Release Notes Explorer</title>
+    
+    <!-- Link CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header>
+            <div class="logo-group">
+                <div class="logo-icon">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/>
+                    </svg>
+                </div>
+                <div class="logo-title">
+                    <h1>BigQuery Release Notes</h1>
+                    <span>Google Cloud Platform Feed Explorer</span>
+                </div>
+            </div>
+            
+            <div class="header-controls">
+                <span class="last-fetched" id="last-fetched-time">Syncing feed...</span>
+                <button class="btn btn-primary" id="refresh-btn">
+                    <!-- Loading Spinner SVG -->
+                    <svg class="spinner" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                        <circle cx="12" cy="12" r="10" stroke-dasharray="32" stroke-dashoffset="8"></circle>
+                    </svg>
+                    Refresh Feed
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Sidebar (Controls & Tweet Composer) -->
+            <section class="sidebar">
+                <!-- Search & Filters -->
+                <div class="panel">
+                    <h2 class="panel-title">Filters</h2>
+                    <div class="search-box" style="margin-bottom: 1rem;">
+                        <svg viewBox="0 0 24 24">
+                            <path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>
+                        </svg>
+                        <input type="text" id="search-input" placeholder="Search keywords...">
+                    </div>
+                    
+                    <div class="filter-group" id="filter-pills">
+                        <button class="filter-pill active" data-type="All">All</button>
+                        <button class="filter-pill" data-type="Feature">Features</button>
+                        <button class="filter-pill" data-type="Issue">Issues</button>
+                        <button class="filter-pill" data-type="Changed">Changes</button>
+                        <button class="filter-pill" data-type="Deprecated">Deprecated</button>
+                    </div>
+                </div>
+
+                <!-- Tweet Composer Panel -->
+                <div class="panel">
+                    <h2 class="panel-title">Tweet Composer</h2>
+                    <div class="tweet-composer">
+                        <div class="tweet-textarea-wrapper">
+                            <textarea class="tweet-textarea" id="tweet-text" placeholder="Select a release note update to compose your tweet..." disabled></textarea>
+                        </div>
+                        
+                        <!-- Options & Controls -->
+                        <div class="composer-options">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="chk-link" checked disabled>
+                                Include link to full release notes
+                            </label>
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="chk-hashtags" checked disabled>
+                                Include #BigQuery and #GCP
+                            </label>
+                        </div>
+                        
+                        <!-- Character Count / Progress Indicator -->
+                        <div class="tweet-stats">
+                            <span style="font-size: 0.8rem;">Character Limit</span>
+                            <div class="char-counter">
+                                <span id="char-count">280</span>
+                                <svg class="char-circle" width="20" height="20">
+                                    <circle class="bg-circle" cx="10" cy="10" r="9"></circle>
+                                    <circle class="progress-circle" id="char-progress-circle" cx="10" cy="10" r="9" stroke-dasharray="56.5" stroke-dashoffset="56.5"></circle>
+                                </svg>
+                            </div>
+                        </div>
+                        
+                        <button class="btn btn-twitter" id="btn-tweet" disabled>
+                            <!-- Twitter Icon SVG -->
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="margin-right: 2px;">
+                                <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+                            </svg>
+                            Tweet this Update
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Feed Content Section -->
+            <section class="feed-container" id="feed-container">
+                <!-- Skeleton Loader Screen (initially visible) -->
+                <div style="display: flex; flex-direction: column; gap: 1.5rem; width: 100%;">
+                    <div style="height: 30px; width: 200px; background-color: var(--bg-secondary); border-radius: 4px; animation: pulse 1.5s infinite ease-in-out;"></div>
+                    <div style="height: 120px; background-color: var(--bg-secondary); border-radius: 10px; border: 1px solid var(--border-color); animation: pulse 1.5s infinite ease-in-out; animation-delay: 0.2s;"></div>
+                    <div style="height: 120px; background-color: var(--bg-secondary); border-radius: 10px; border: 1px solid var(--border-color); animation: pulse 1.5s infinite ease-in-out; animation-delay: 0.4s;"></div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer>
+            <p>&copy; 2026 BigQuery Release Notes Explorer. All feeds sourced directly from Google Cloud Platform documentation.</p>
+        </footer>
+    </div>
+
+    <!-- Toast Notification -->
+    <div class="toast" id="toast">
+        <span class="toast-icon"></span>
+        <span class="toast-message" id="toast-message"></span>
+    </div>
+
+    <!-- Inline Animation Styles for Skeletons -->
+    <style>
+        @keyframes pulse {
+            0% { opacity: 0.6; }
+            50% { opacity: 0.3; }
+            100% { opacity: 0.6; }
+        }
+    </style>
+
+    <!-- Link JS -->
+    <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
